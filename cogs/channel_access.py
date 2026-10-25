@@ -134,13 +134,15 @@ class ChannelAccessCog(commands.GroupCog, name="채널접근"):
                         await msg.delete()
                     except Exception:
                         pass
-            db.query(ChannelAccess).filter_by(target_channel_id=channel.id).delete()
-            logger.info(f"ChannelAccess || 채널 삭제: target_channel={channel.name} 관련 레코드 정리")
+            target_count = db.query(ChannelAccess).filter_by(target_channel_id=channel.id).delete()
+            if target_count:
+                logger.info(f"ChannelAccess || 채널 삭제: target_channel={channel.name} 관련 레코드 {target_count}건 정리")
 
             # access_channel 삭제: 메시지는 이미 소멸, DB 레코드만 제거
-            db.query(ChannelAccess).filter_by(access_channel_id=channel.id).delete()
+            access_count = db.query(ChannelAccess).filter_by(access_channel_id=channel.id).delete()
             db.commit()
-            logger.info(f"ChannelAccess || 채널 삭제: access_channel={channel.name} 관련 레코드 정리")
+            if access_count:
+                logger.info(f"ChannelAccess || 채널 삭제: access_channel={channel.name} 관련 레코드 {access_count}건 정리")
 
     @commands.Cog.listener()
     async def on_guild_channel_update(self, before, after):
