@@ -14,7 +14,9 @@ cogs/z_*.py
 .claude/
 memory-bank/
 docs/
-db/
+db/*
+!db/__init__.py
+!db/migrations/
 
 music-bot-app-main/
 presence_flicker.py

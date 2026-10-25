@@ -4,6 +4,7 @@ import asyncio
 from discord import app_commands
 from discord.ext import commands
 from db import engine, Base
+from db.migrations import run_migrations
 from utils.logger import logger
 
 import os
@@ -57,6 +58,7 @@ class DiscordBot(commands.Bot):
                     logger.error(f"Failed to load extension {extension}\n{exception}")
         # SQLAlchemy DB 설정
         Base.metadata.create_all(bind=engine)
+        run_migrations(engine)
 
     def _get_node_status(self) -> str:
         """음성 채널 점유 노드 수 / 전체 가용 노드 수 반환"""
