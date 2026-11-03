@@ -1,0 +1,16 @@
+.git
+**/__pycache__
+**/node_modules
+**/.venv
+data/
+**/.env
+**/.env.*
+**/.env_*
+**/*.db
+**/*.db-journal
+**/*.log
+.cache
+.claude
+memory-bank/
+music-bot-app-main/
+lavalink/
