@@ -302,13 +302,13 @@ async def play_music(self, player: wavelink.Player, guild_id, yt_id, interaction
             else:
                 start_seconds = 0
 
-            # wavelink 로 트랙 검색
-            tracks = await wavelink.Playable.search(f"https://www.youtube.com/watch?v={yt_id}")
-            if not tracks:
-                logger.error(f"Music || Lavalink에서 트랙을 찾을 수 없음 | Guild: {guild_id}, Video: {yt_id}")
-                return
-
             try:
+                # wavelink 로 트랙 검색 (YouTube 조회 실패 시 LavalinkLoadException)
+                tracks = await wavelink.Playable.search(f"https://www.youtube.com/watch?v={yt_id}")
+                if not tracks:
+                    logger.error(f"Music || Lavalink에서 트랙을 찾을 수 없음 | Guild: {guild_id}, Video: {yt_id}")
+                    return
+
                 await play_track(player, tracks[0], start_seconds * 1000)
                 cancel_disconnect_timer(str(guild_id))
             except Exception as ex:
