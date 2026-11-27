@@ -30,7 +30,8 @@ services:
       - ./lavalink/plugins:/opt/Lavalink/plugins
     environment:
       - TZ=Asia/Seoul
-      - _JAVA_OPTIONS=-Xmx512m
+      # 컨테이너에 IPv6 경로가 없어 youtubei.googleapis.com IPv6 접속이 "Network is unreachable"로 실패 -> IPv4만 사용
+      - _JAVA_OPTIONS=-Xmx512m -Djava.net.preferIPv4Stack=true
     ports:
       - "23333:2333"
     healthcheck:
