@@ -14,6 +14,7 @@ cogs/z_*.py
 .claude/
 memory-bank/
 docs/
+data/
 db/*
 !db/__init__.py
 !db/migrations/

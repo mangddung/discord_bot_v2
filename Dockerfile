@@ -12,4 +12,9 @@ RUN apk add --no-cache libsodium \
 
 COPY . .
 
-CMD ["python3", "main.py"]
+# 코드(/app)는 root 소유라 봇이 못 고친다. 봇은 상대 경로로 db/, 로그, .cache를 쓰므로 작업 폴더를 /data로 둔다
+RUN adduser -D -u 10001 app && mkdir /data && chown app:app /data
+USER app
+WORKDIR /data
+
+CMD ["python3", "/app/main.py"]

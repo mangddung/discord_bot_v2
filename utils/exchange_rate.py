@@ -14,8 +14,7 @@ from .logger import logger
 
 API_URL = "https://open.er-api.com/v6/latest/USD"
 
-_BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-_DB_DIR = os.path.join(_BASE_DIR, 'db')
+_DB_DIR = 'db'  # 작업 폴더 기준 (db/__init__.py의 DB 경로와 동일)
 _FILE = os.path.join(_DB_DIR, 'exchange.json')
 _PREV_FILE = os.path.join(_DB_DIR, 'exchange_prev.json')
 

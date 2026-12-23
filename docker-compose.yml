@@ -1,18 +1,45 @@
 services:
+  # 봇은 uid 10001로 실행되므로(Dockerfile) data 폴더 소유자를 맞춘다. data/db가 없으면 예전 위치(./db)의 DB·환율 파일을 복사한다
+  data-owner:
+    image: python:3.14-alpine
+    network_mode: none
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    volumes:
+      - ./data:/data
+      - ./db:/old-db:ro
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -e /data/db ]; then
+          rm -rf /data/db.tmp
+          mkdir /data/db.tmp
+          for f in /old-db/*; do
+            case "$$f" in *.db|*.db-journal|*.json) cp "$$f" /data/db.tmp/ ;; esac
+          done
+          mv /data/db.tmp /data/db
+        fi
+        chown -R 10001:10001 /data
+
   discord-bot:
     build:
       context: .
       dockerfile: Dockerfile  # Dockerfile을 참조하여 이미지 빌드
-    working_dir: /app
-    command: ["python3", "main.py"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     volumes:
-      - .:/app  # 호스트 디렉토리를 컨테이너의 /app에 마운트
+      - ./data:/data  # 봇이 쓰는 파일 전부 (db/, 로그, 스포티파이 토큰 캐시)
+      - ./config.json:/app/config.json:ro
     env_file:
       - .env
     environment:
       - TZ=Asia/Seoul
       - AUTO_DISCONNECT_TIMEOUT=600
     depends_on:
+      data-owner:
+        condition: service_completed_successfully
       lavalink:
         condition: service_healthy
       pot-provider:
@@ -23,17 +50,18 @@ services:
     image: ghcr.io/lavalink-devs/lavalink:4.2.2
     container_name: lavalink
     restart: unless-stopped
-    env_file:
-      - .env
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     volumes:
       - ./lavalink/application.yml:/opt/Lavalink/application.yml
       - ./lavalink/plugins:/opt/Lavalink/plugins
     environment:
       - TZ=Asia/Seoul
+      - LAVALINK_PASSWORD=${LAVALINK_PASSWORD:?.env에 LAVALINK_PASSWORD를 설정하세요}
       # 컨테이너에 IPv6 경로가 없어 youtubei.googleapis.com IPv6 접속이 "Network is unreachable"로 실패 -> IPv4만 사용
       - _JAVA_OPTIONS=-Xmx512m -Djava.net.preferIPv4Stack=true
     ports:
-      - "23333:2333"
+      - "127.0.0.1:23333:2333"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - --header='Authorization: ${LAVALINK_PASSWORD}' http://localhost:2333/version || exit 1"]
       interval: 10s
@@ -47,6 +75,8 @@ services:
     image: ghcr.io/kikkia/yt-cipher@sha256:4c5ec381ff57336cfc24822d2b526a5ad7cd0171f61065a1bbc87bb736842449
     container_name: yt-cipher
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     environment:
       - TZ=Asia/Seoul
       - OVERRIDE_PLAYER_VARIANT=IAS
@@ -57,6 +87,8 @@ services:
     image: brainicism/bgutil-ytdlp-pot-provider:2.0.0-node
     container_name: pot-provider
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     environment:
       - TZ=Asia/Seoul
 
@@ -65,16 +97,17 @@ services:
   #   image: ghcr.io/lavalink-devs/lavalink:4
   #   container_name: lavalink2
   #   restart: unless-stopped
-  #   env_file:
-  #     - .env
+  #   security_opt: ["no-new-privileges:true"]
+  #   cap_drop: [ALL]
   #   volumes:
   #     - ./lavalink/application.yml:/opt/Lavalink/application.yml
   #     - ./lavalink/plugins:/opt/Lavalink/plugins
   #   environment:
   #     - TZ=Asia/Seoul
+  #     - LAVALINK_PASSWORD=${LAVALINK_PASSWORD:?.env에 LAVALINK_PASSWORD를 설정하세요}
   #     - _JAVA_OPTIONS=-Xmx512m
   #   ports:
-  #     - "2334:2333"
+  #     - "127.0.0.1:2334:2333"
   #   healthcheck:
   #     test: ["CMD-SHELL", "wget -q -O - --header='Authorization: ${LAVALINK_PASSWORD}' http://localhost:2333/version || exit 1"]
   #     interval: 10s
